@@ -1,5 +1,7 @@
 ﻿using System;
+using System.CodeDom.Compiler;
 using System.Collections.Generic;
+using System.Diagnostics.Metrics;
 using System.Reflection;
 using System.Text;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement;
@@ -33,42 +35,6 @@ namespace Soundtrack_Cleaner
                 MetaSampler(Task); //Update Metadata
                 byte[] rawAudio = AudioSampler(Task); //Create byte[] to be made for output.wav
                 byte[] newAudio = rawAudio; //In case audio is not modified
-
-                //Test .wav to verify data integrity
-                using (var stream = File.Open(Task + "_NEW.wav", FileMode.Create))
-                {
-                    using (var writer = new BinaryWriter(stream, Encoding.UTF8, false))
-                    {
-
-                        //Adding Format Header
-                        foreach (char letter in "RIFF")
-                        {
-                            writer.Write(letter);
-                        }
-                        writer.Write(rawAudio.Length+36); //might be +40 accoding to original test file; INFO is 114 bytes
-                        foreach (char letter in "WAVEfmt ")
-                        {
-                            writer.Write(letter);
-                        }
-
-                        //Adding Required Metadata
-                        writer.Write(chunkSize);
-                        writer.Write(audioFormat);
-                        writer.Write(numChannels);
-                        writer.Write(sampleRate);
-                        writer.Write(bitRate);
-                        writer.Write(blockSize);
-                        writer.Write(bitDepth);
-
-                        //Adding Data Header
-                        foreach (char letter in "data")
-                        {
-                            writer.Write(letter);
-                        }
-                        writer.Write(dataSize);
-                        writer.Write(rawAudio);
-                    }
-                }
 
                 System.Diagnostics.Debug.WriteLine(StartSilenceProbe(rawAudio));
                 System.Diagnostics.Debug.WriteLine(EndSilenceProbe(rawAudio));
@@ -108,17 +74,61 @@ namespace Soundtrack_Cleaner
 
                 }
 
-                if (flags[1])
+                if (flags[1]) //Remove Starting Silence
                 {
-                   // newAudio = CutStartSilence(newAudio);
+                    byte[] temp = CutStartSilence(newAudio);
+                    newAudio = new byte[temp.Length];
+                    newAudio = temp; //resizing array
                 }
-                if (flags[2])
+                if (flags[2]) //Remove Ending Silence
                 {
-                   // newAudio = CutEndSilence(newAudio);
+                   byte[] temp = CutEndSilence(newAudio);
+                   newAudio = new byte[temp.Length];
+                   newAudio = temp; //resizing array
                 }
-                if (flags[3])
+                if (flags[3]) //Loop Audio counts[0] number of times
                 {
-                   // newAudio = LoopAudio(newAudio, counts[0]);
+                    byte[] temp = LoopAudio(newAudio, (int)counts[0]);
+                    newAudio = new byte[temp.Length];
+                    newAudio = temp;
+                }
+                
+
+
+                //Test .wav to verify data integrity
+                using (var stream = File.Open(Task + "_NEW.wav", FileMode.Create))
+                {
+                    using (var writer = new BinaryWriter(stream, Encoding.UTF8, false))
+                    {
+
+                        //Adding Format Header
+                        foreach (char letter in "RIFF")
+                        {
+                            writer.Write(letter);
+                        }
+                        writer.Write(newAudio.Length + 36);
+                        foreach (char letter in "WAVEfmt ")
+                        {
+                            writer.Write(letter);
+                        }
+
+                        //Adding Required Metadata
+                        writer.Write(chunkSize);
+                        writer.Write(audioFormat);
+                        writer.Write(numChannels);
+                        writer.Write(sampleRate);
+                        writer.Write(bitRate);
+                        writer.Write(blockSize);
+                        writer.Write(bitDepth);
+
+                        //Adding Data Header
+                        foreach (char letter in "data")
+                        {
+                            writer.Write(letter);
+                        }
+                        writer.Write(newAudio.Length);
+                        writer.Write(newAudio);
+                    }
                 }
             }
         }
@@ -172,6 +182,7 @@ namespace Soundtrack_Cleaner
                     blockSize = binStream.ReadInt16(); //[bytes/block]
                     bitDepth = binStream.ReadInt16(); //Bit Depth [bits/sample]
 
+                    
 
                     //Check For Optional Metadata
                     binStream.Read(header, 0, 4);
@@ -198,6 +209,8 @@ namespace Soundtrack_Cleaner
 
                     dataSize = binStream.ReadInt32(); //Number of Samples
                     int duration = dataSize / bitRate; //Duration in seconds
+
+                    System.Diagnostics.Debug.WriteLine($"{fileSize} - {dataSize} = {fileSize - dataSize}.");
 
 
 
@@ -332,21 +345,14 @@ namespace Soundtrack_Cleaner
         /*************************************************************************\
         | Input Argument: byte[] of given .wav						    		  |
         |																		  |
-        | Output: bool flag of if meaningful silence (>=10ms of >90dB) at end	  |  
+        | Output: byte[] of .wav with meaningful silence removed from the end 	  |  
         \*************************************************************************/
         public static byte[] CutEndSilence(byte[] samples)
         {
-            int silenceLength = sampleRate * blockSize / 100;
-            //System.Diagnostics.Debug.WriteLine(silenceLength);
             //for 16-bit: 1; for 32-bit: 67909
             int silenceThreshold = (int)(Math.Pow(10, -90.0 / 20.0) * Math.Pow(2, bitDepth - 1));
             //System.Diagnostics.Debug.WriteLine(silenceThreshold);
-            int stop = samples.Length - silenceLength;
-            if (samples.Length < silenceLength)
-            {
-                stop = 0;
-            }
-            for (int i = samples.Length - (bitDepth / 8); i >= stop; i -= (bitDepth / 8))
+            for (int i = samples.Length - (bitDepth / 8); i >= 0; i -= (bitDepth / 8))
             {
                 int convertedSample = 0;
                 for (int j = 0; j < (bitDepth / 8); j++)
@@ -359,7 +365,13 @@ namespace Soundtrack_Cleaner
                 }
                 if (convertedSample > silenceThreshold)
                 {
-                    return samples[..];
+                    if (i != samples.Length - (bitDepth / 8))
+                    {
+                        return samples[..(i + 1)];
+                    } else
+                    {
+                        break;
+                    }
                 }
             }
 
@@ -367,6 +379,25 @@ namespace Soundtrack_Cleaner
             return samples;
         }
 
+
+        /*************************************************************************\
+        | Input Argument: byte[] of input.wav									  |
+        |																		  |
+        | Output: larger byte[] of looped audio                 				  |  
+        \*************************************************************************/
+        public static byte[] LoopAudio(byte[] samples, int loopCount)
+        {
+            byte[] loopedSamples = new byte[samples.Length*loopCount];
+            for (int i = 0; i < loopCount; i++)
+            {
+                for (int j = 0; j < samples.Length; j++)
+                {
+                    loopedSamples[(i * (samples.Length-1)) + j] = samples[j];
+                }
+            }
+
+            return loopedSamples;
+        }
 
         /**************************************************************************
         * Input Argument: byte[] of filtered input.wav						      *
