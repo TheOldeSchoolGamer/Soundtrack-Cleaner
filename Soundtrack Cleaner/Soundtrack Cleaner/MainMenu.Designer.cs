@@ -28,7 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
-            components = new System.ComponentModel.Container();
+            ColumnHeader Size;
             AutoConfig = new CheckBox();
             SaveSettings = new Button();
             AddFiles = new Button();
@@ -48,16 +48,26 @@
             CutEndSilence = new CheckBox();
             LoopFlag = new CheckBox();
             JobQueueView = new ListView();
-            errorProvider1 = new ErrorProvider(components);
+            FileName = new ColumnHeader();
+            FileType = new ColumnHeader();
+            Duration = new ColumnHeader();
+            SampleRate = new ColumnHeader();
+            BitDepth = new ColumnHeader();
             fileSystemWatcher1 = new FileSystemWatcher();
             JobEnqueuer = new OpenFileDialog();
+            Size = new ColumnHeader();
             FadeGroup.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)SetTimeCount).BeginInit();
             ((System.ComponentModel.ISupportInitialize)AutoMeasuresCount).BeginInit();
             ((System.ComponentModel.ISupportInitialize)LoopCount).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)errorProvider1).BeginInit();
             ((System.ComponentModel.ISupportInitialize)fileSystemWatcher1).BeginInit();
             SuspendLayout();
+            // 
+            // Size
+            // 
+            Size.Text = "Size";
+            Size.TextAlign = HorizontalAlignment.Center;
+            Size.Width = 70;
             // 
             // AutoConfig
             // 
@@ -103,9 +113,9 @@
             FadeGroup.Controls.Add(AutoFadeFlag);
             FadeGroup.Controls.Add(PropTimeFlag);
             FadeGroup.Controls.Add(SetTimeFlag);
-            FadeGroup.Location = new Point(566, 285);
+            FadeGroup.Location = new Point(566, 298);
             FadeGroup.Name = "FadeGroup";
-            FadeGroup.Size = new Size(222, 124);
+            FadeGroup.Size = new Size(222, 111);
             FadeGroup.TabIndex = 4;
             FadeGroup.TabStop = false;
             FadeGroup.Text = "Fade Settings";
@@ -128,7 +138,7 @@
             // 
             SetTimeCountUnit.AutoSize = true;
             SetTimeCountUnit.ImeMode = ImeMode.NoControl;
-            SetTimeCountUnit.Location = new Point(125, 24);
+            SetTimeCountUnit.Location = new Point(125, 26);
             SetTimeCountUnit.Name = "SetTimeCountUnit";
             SetTimeCountUnit.Size = new Size(51, 15);
             SetTimeCountUnit.TabIndex = 10;
@@ -139,7 +149,7 @@
             // 
             AutoMeasuresCountUnit.AutoSize = true;
             AutoMeasuresCountUnit.ImeMode = ImeMode.NoControl;
-            AutoMeasuresCountUnit.Location = new Point(124, 81);
+            AutoMeasuresCountUnit.Location = new Point(125, 84);
             AutoMeasuresCountUnit.Name = "AutoMeasuresCountUnit";
             AutoMeasuresCountUnit.Size = new Size(57, 15);
             AutoMeasuresCountUnit.TabIndex = 11;
@@ -148,7 +158,7 @@
             // 
             // AutoMeasuresCount
             // 
-            AutoMeasuresCount.Location = new Point(85, 78);
+            AutoMeasuresCount.Location = new Point(86, 80);
             AutoMeasuresCount.Maximum = new decimal(new int[] { 32, 0, 0, 0 });
             AutoMeasuresCount.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
             AutoMeasuresCount.Name = "AutoMeasuresCount";
@@ -162,7 +172,7 @@
             // 
             AutoFadeFlag.AutoSize = true;
             AutoFadeFlag.ImeMode = ImeMode.NoControl;
-            AutoFadeFlag.Location = new Point(6, 78);
+            AutoFadeFlag.Location = new Point(6, 80);
             AutoFadeFlag.Name = "AutoFadeFlag";
             AutoFadeFlag.Size = new Size(80, 19);
             AutoFadeFlag.TabIndex = 13;
@@ -174,7 +184,7 @@
             // 
             PropTimeFlag.AutoSize = true;
             PropTimeFlag.ImeMode = ImeMode.NoControl;
-            PropTimeFlag.Location = new Point(6, 47);
+            PropTimeFlag.Location = new Point(6, 51);
             PropTimeFlag.Name = "PropTimeFlag";
             PropTimeFlag.Size = new Size(120, 19);
             PropTimeFlag.TabIndex = 14;
@@ -204,7 +214,7 @@
             FadeFlag.Checked = true;
             FadeFlag.CheckState = CheckState.Checked;
             FadeFlag.ImeMode = ImeMode.NoControl;
-            FadeFlag.Location = new Point(566, 260);
+            FadeFlag.Location = new Point(566, 273);
             FadeFlag.Name = "FadeFlag";
             FadeFlag.Size = new Size(81, 19);
             FadeFlag.TabIndex = 17;
@@ -246,7 +256,6 @@
             LoopCount.Size = new Size(44, 23);
             LoopCount.TabIndex = 20;
             LoopCount.Value = new decimal(new int[] { 2, 0, 0, 0 });
-            LoopCount.Visible = false;
             LoopCount.ValueChanged += LoopCount_ValueChanged;
             // 
             // LoopCountUnit
@@ -259,7 +268,6 @@
             LoopCountUnit.Size = new Size(38, 15);
             LoopCountUnit.TabIndex = 21;
             LoopCountUnit.Text = "Times";
-            LoopCountUnit.Visible = false;
             LoopCountUnit.Click += LoopCountUnit_Click;
             // 
             // CutEndSilence
@@ -292,16 +300,45 @@
             // 
             // JobQueueView
             // 
-            JobQueueView.Location = new Point(12, 91);
+            JobQueueView.Columns.AddRange(new ColumnHeader[] { FileName, Size, FileType, Duration, SampleRate, BitDepth });
+            JobQueueView.FullRowSelect = true;
+            JobQueueView.GridLines = true;
+            JobQueueView.Location = new Point(12, 90);
+            JobQueueView.MinimumSize = new Size(445, 100);
             JobQueueView.Name = "JobQueueView";
             JobQueueView.Size = new Size(515, 347);
             JobQueueView.TabIndex = 24;
             JobQueueView.UseCompatibleStateImageBehavior = false;
-            JobQueueView.View = View.List;
+            JobQueueView.View = View.Details;
+            JobQueueView.SelectedIndexChanged += JobQueueView_SelectedIndexChanged;
             // 
-            // errorProvider1
+            // FileName
             // 
-            errorProvider1.ContainerControl = this;
+            FileName.Text = "File Name";
+            FileName.Width = 100;
+            // 
+            // FileType
+            // 
+            FileType.Text = "File Type";
+            FileType.TextAlign = HorizontalAlignment.Center;
+            FileType.Width = 58;
+            // 
+            // Duration
+            // 
+            Duration.Text = "Duration";
+            Duration.TextAlign = HorizontalAlignment.Center;
+            // 
+            // SampleRate
+            // 
+            SampleRate.Text = "Sample Rate";
+            SampleRate.TextAlign = HorizontalAlignment.Center;
+            SampleRate.Width = 80;
+            // 
+            // BitDepth
+            // 
+            BitDepth.Text = "Bit Depth";
+            BitDepth.TextAlign = HorizontalAlignment.Center;
+            BitDepth.Width = 70;
             // 
             // fileSystemWatcher1
             // 
@@ -341,7 +378,6 @@
             ((System.ComponentModel.ISupportInitialize)SetTimeCount).EndInit();
             ((System.ComponentModel.ISupportInitialize)AutoMeasuresCount).EndInit();
             ((System.ComponentModel.ISupportInitialize)LoopCount).EndInit();
-            ((System.ComponentModel.ISupportInitialize)errorProvider1).EndInit();
             ((System.ComponentModel.ISupportInitialize)fileSystemWatcher1).EndInit();
             ResumeLayout(false);
             PerformLayout();
@@ -368,8 +404,13 @@
         private CheckBox CutEndSilence;
         private CheckBox LoopFlag;
         private ListView JobQueueView;
-        private ErrorProvider errorProvider1;
         private FileSystemWatcher fileSystemWatcher1;
         private OpenFileDialog JobEnqueuer;
+        private ColumnHeader FileName;
+        private ColumnHeader Size;
+        private ColumnHeader FileType;
+        private ColumnHeader Duration;
+        private ColumnHeader SampleRate;
+        private ColumnHeader BitDepth;
     }
 }

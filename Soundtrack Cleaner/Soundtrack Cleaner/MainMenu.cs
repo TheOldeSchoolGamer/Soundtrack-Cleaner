@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
+using System.Security.Cryptography;
 using System.Security.Policy;
 using System.Text;
 using System.Windows.Forms;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace Soundtrack_Cleaner
 {
@@ -137,14 +139,108 @@ namespace Soundtrack_Cleaner
         private void StartButton_Click(object sender, EventArgs e)
         {
 
+            List<string> Tasks = new List<string>();
+
+            foreach (ListViewItem item in JobQueueView.Items)
+            {
+                Tasks.Add(item.Tag.ToString());
+            }
+
+            if (Tasks.Count == 0) //Prevents Null related errors in AudioProccessor
+            {
+                MessageBox.Show(
+                    "There are no files to format.", // Message text
+                    "File Error",                     // Window title
+                    MessageBoxButtons.OK,                   // Button(s) to display
+                    MessageBoxIcon.Error                    // Red 'X' error icon
+                );
+
+            } else
+            {
+                bool[] flags = {
+                    AutoConfig.Checked,
+                    CutStartSilence.Checked,
+                    CutEndSilence.Checked,
+                    LoopFlag.Checked,
+                    FadeFlag.Checked,
+                    SetTimeFlag.Checked,
+                    PropTimeFlag.Checked,
+                    AutoFadeFlag.Checked
+                };
+                decimal[] counts =
+                {
+                    LoopCount.Value,
+                    SetTimeCount.Value,
+                    AutoMeasuresCount.Value
+                };
+                AudioProcessor.JobQueue(Tasks, flags, counts);
+
+                JobQueueView.Items.Clear();
+            }
         }
 
         private void AddFiles_Click(object sender, EventArgs e)
         {
+            var fileContent = string.Empty;
 
+            using (OpenFileDialog openFileDialog = new OpenFileDialog())
+            {
+                openFileDialog.InitialDirectory = "c:\\";
+                openFileDialog.Filter = "Waveform files (*.wav)|*.wav|All files (*.*)|*.*";
+                openFileDialog.FilterIndex = 1;
+                openFileDialog.RestoreDirectory = true;
+                openFileDialog.Multiselect = true;
+
+                if (openFileDialog.ShowDialog() == DialogResult.OK)
+                {
+                    foreach (string filePath in openFileDialog.FileNames)
+                    {
+                        FileInfo fileInfo = new FileInfo(filePath);
+
+                        string fileName = fileInfo.Name;
+                        decimal sizeInMBytes = fileInfo.Length / 1000.0M;
+
+
+                        ListViewItem item = new ListViewItem(
+                            fileName.Substring(0,
+                            fileName.LastIndexOf("."))); //Col. 1: File Name
+
+
+                        //Col. 2: File Size
+                        if (sizeInMBytes >= 1000M)
+                        {
+                            item.SubItems.Add(Math.Round(sizeInMBytes/1000, 2) + " MB");
+                        } else
+                        {
+                            item.SubItems.Add(Math.Round(sizeInMBytes, 2) + " kB");
+
+                        }
+                        
+
+                        item.SubItems.Add(fileName.Substring(
+                            fileName.LastIndexOf(".")+1)); //Col. 3: File Type
+
+                        item.Tag = filePath; //Full File Path for Referencing
+
+                        List<string> tags = AudioProcessor.MetaSampler(filePath);
+                        foreach (string tag in tags)
+                        {
+                            item.SubItems.Add(tag);
+                        }
+
+
+                        JobQueueView.Items.Add(item);
+                    }
+                }
+            }
         }
 
         private void fileSystemWatcher1_Changed(object sender, FileSystemEventArgs e)
+        {
+
+        }
+
+        private void JobQueueView_SelectedIndexChanged(object sender, EventArgs e)
         {
 
         }
