@@ -30,7 +30,6 @@
         {
             ColumnHeader Size;
             AutoConfig = new CheckBox();
-            SaveSettings = new Button();
             AddFiles = new Button();
             FadeGroup = new GroupBox();
             SetTimeCount = new NumericUpDown();
@@ -73,7 +72,7 @@
             // 
             AutoConfig.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             AutoConfig.AutoSize = true;
-            AutoConfig.Location = new Point(566, 160);
+            AutoConfig.Location = new Point(566, 117);
             AutoConfig.Name = "AutoConfig";
             AutoConfig.Size = new Size(108, 19);
             AutoConfig.TabIndex = 0;
@@ -81,21 +80,10 @@
             AutoConfig.UseVisualStyleBackColor = true;
             AutoConfig.CheckedChanged += AutoConfig_CheckedChanged;
             // 
-            // SaveSettings
-            // 
-            SaveSettings.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            SaveSettings.Location = new Point(620, 415);
-            SaveSettings.Name = "SaveSettings";
-            SaveSettings.Size = new Size(87, 23);
-            SaveSettings.TabIndex = 2;
-            SaveSettings.Text = "Save Settings";
-            SaveSettings.UseVisualStyleBackColor = true;
-            SaveSettings.Click += SaveSettings_Click;
-            // 
             // AddFiles
             // 
             AddFiles.ImeMode = ImeMode.NoControl;
-            AddFiles.Location = new Point(12, 62);
+            AddFiles.Location = new Point(12, 12);
             AddFiles.Name = "AddFiles";
             AddFiles.Size = new Size(75, 23);
             AddFiles.TabIndex = 3;
@@ -113,7 +101,7 @@
             FadeGroup.Controls.Add(AutoFadeFlag);
             FadeGroup.Controls.Add(PropTimeFlag);
             FadeGroup.Controls.Add(SetTimeFlag);
-            FadeGroup.Location = new Point(566, 298);
+            FadeGroup.Location = new Point(566, 255);
             FadeGroup.Name = "FadeGroup";
             FadeGroup.Size = new Size(222, 111);
             FadeGroup.TabIndex = 4;
@@ -214,7 +202,7 @@
             FadeFlag.Checked = true;
             FadeFlag.CheckState = CheckState.Checked;
             FadeFlag.ImeMode = ImeMode.NoControl;
-            FadeFlag.Location = new Point(566, 273);
+            FadeFlag.Location = new Point(566, 230);
             FadeFlag.Name = "FadeFlag";
             FadeFlag.Size = new Size(81, 19);
             FadeFlag.TabIndex = 17;
@@ -227,7 +215,7 @@
             CutStartSilence.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             CutStartSilence.AutoSize = true;
             CutStartSilence.ImeMode = ImeMode.NoControl;
-            CutStartSilence.Location = new Point(566, 185);
+            CutStartSilence.Location = new Point(566, 142);
             CutStartSilence.Name = "CutStartSilence";
             CutStartSilence.Size = new Size(165, 19);
             CutStartSilence.TabIndex = 18;
@@ -239,7 +227,7 @@
             // 
             StartButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             StartButton.ImeMode = ImeMode.NoControl;
-            StartButton.Location = new Point(713, 415);
+            StartButton.Location = new Point(624, 372);
             StartButton.Name = "StartButton";
             StartButton.Size = new Size(75, 23);
             StartButton.TabIndex = 19;
@@ -250,7 +238,7 @@
             // LoopCount
             // 
             LoopCount.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            LoopCount.Location = new Point(655, 234);
+            LoopCount.Location = new Point(655, 191);
             LoopCount.Maximum = new decimal(new int[] { 1000, 0, 0, 0 });
             LoopCount.Name = "LoopCount";
             LoopCount.Size = new Size(44, 23);
@@ -263,7 +251,7 @@
             LoopCountUnit.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             LoopCountUnit.AutoSize = true;
             LoopCountUnit.ImeMode = ImeMode.NoControl;
-            LoopCountUnit.Location = new Point(705, 236);
+            LoopCountUnit.Location = new Point(705, 193);
             LoopCountUnit.Name = "LoopCountUnit";
             LoopCountUnit.Size = new Size(38, 15);
             LoopCountUnit.TabIndex = 21;
@@ -275,7 +263,7 @@
             CutEndSilence.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             CutEndSilence.AutoSize = true;
             CutEndSilence.ImeMode = ImeMode.NoControl;
-            CutEndSilence.Location = new Point(566, 210);
+            CutEndSilence.Location = new Point(566, 167);
             CutEndSilence.Name = "CutEndSilence";
             CutEndSilence.Size = new Size(161, 19);
             CutEndSilence.TabIndex = 22;
@@ -290,7 +278,7 @@
             LoopFlag.Checked = true;
             LoopFlag.CheckState = CheckState.Checked;
             LoopFlag.ImeMode = ImeMode.NoControl;
-            LoopFlag.Location = new Point(566, 235);
+            LoopFlag.Location = new Point(566, 192);
             LoopFlag.Name = "LoopFlag";
             LoopFlag.Size = new Size(83, 19);
             LoopFlag.TabIndex = 23;
@@ -303,7 +291,7 @@
             JobQueueView.Columns.AddRange(new ColumnHeader[] { FileName, Size, FileType, Duration, SampleRate, BitDepth });
             JobQueueView.FullRowSelect = true;
             JobQueueView.GridLines = true;
-            JobQueueView.Location = new Point(12, 90);
+            JobQueueView.Location = new Point(12, 48);
             JobQueueView.MinimumSize = new Size(445, 100);
             JobQueueView.Name = "JobQueueView";
             JobQueueView.Size = new Size(515, 347);
@@ -357,7 +345,7 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 450);
+            ClientSize = new Size(800, 407);
             Controls.Add(JobQueueView);
             Controls.Add(LoopFlag);
             Controls.Add(CutEndSilence);
@@ -368,7 +356,6 @@
             Controls.Add(FadeFlag);
             Controls.Add(FadeGroup);
             Controls.Add(AddFiles);
-            Controls.Add(SaveSettings);
             Controls.Add(AutoConfig);
             MinimumSize = new Size(500, 400);
             Name = "MainMenu";
@@ -386,7 +373,6 @@
         #endregion
 
         private CheckBox AutoConfig;
-        private Button SaveSettings;
         private Button AddFiles;
         private GroupBox FadeGroup;
         private Label SetTimeCountUnit;

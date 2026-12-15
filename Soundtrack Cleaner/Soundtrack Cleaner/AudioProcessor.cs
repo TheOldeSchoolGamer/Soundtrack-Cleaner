@@ -52,6 +52,8 @@ namespace Soundtrack_Cleaner
                         flags[2] = true;
                         flags[3] = true;
                         flags[4] = true;
+                        flags[5] = false;
+                        flags[6] = true;
                     } else if (startSilence ^ endSilence) //XOR: Leave Unaltered
                     {
                         flags[1] = false;
@@ -64,6 +66,8 @@ namespace Soundtrack_Cleaner
                         flags[2] = false;
                         flags[3] = true;
                         flags[4] = true;
+                        flags[5] = false;
+                        flags[6] = true;
                     }
 
                     int bpm = GuessBPM(rawAudio);
@@ -79,20 +83,52 @@ namespace Soundtrack_Cleaner
                     byte[] temp = CutStartSilence(newAudio);
                     newAudio = new byte[temp.Length];
                     newAudio = temp; //resizing array
+                    temp = null;
+                    GC.Collect(); //remove temp variable
                 }
                 if (flags[2]) //Remove Ending Silence
                 {
-                   byte[] temp = CutEndSilence(newAudio);
-                   newAudio = new byte[temp.Length];
-                   newAudio = temp; //resizing array
+                    byte[] temp = CutEndSilence(newAudio);
+                    newAudio = new byte[temp.Length];
+                    newAudio = temp; //resizing array
+                    temp = null;
+                    GC.Collect(); //remove temp variable
                 }
                 if (flags[3]) //Loop Audio counts[0] number of times
                 {
                     byte[] temp = LoopAudio(newAudio, (int)counts[0]);
                     newAudio = new byte[temp.Length];
                     newAudio = temp;
+                    temp = null;
+                    GC.Collect(); //remove temp variable
                 }
-                
+                if (flags[4]) //Add a Fade Out
+                {
+                    if (flags[5]) //Set Time
+                    {
+                        int setSamples = (int)(counts[1] * bitRate);
+                        setSamples -= setSamples % blockSize;
+                        byte[] temp = FadeAudio(newAudio, setSamples);
+                        newAudio = new byte[temp.Length];
+                        newAudio = temp;
+                    }
+                    else if (flags[6]) //Proportional Time
+                    {
+                        int propSamples = dataSize / blockSize;
+                        propSamples -= propSamples % blockSize;
+                        byte[] temp = FadeAudio(newAudio, propSamples);
+                        newAudio = new byte[temp.Length];
+                        newAudio = temp;
+                    }
+                    else //Has to be flag [7] (Auto Fade), since using Radio Buttons
+                    {
+                        int measureSamples = (int)counts[2]; //* samples/measure
+                        measureSamples -= measureSamples % blockSize;
+                        byte[] temp = LoopAudio(newAudio, measureSamples);
+                        newAudio = new byte[temp.Length];
+                        newAudio = temp;
+                    }
+                }
 
 
                 //Test .wav to verify data integrity
@@ -335,6 +371,7 @@ namespace Soundtrack_Cleaner
                 }
                 if (convertedSample > silenceThreshold)
                 {
+                    i -= i % blockSize;
                     return samples[i..];
                 }
             }
@@ -367,6 +404,7 @@ namespace Soundtrack_Cleaner
                 {
                     if (i != samples.Length - (bitDepth / 8))
                     {
+                        i += i % blockSize;
                         return samples[..(i + 1)];
                     } else
                     {
@@ -392,85 +430,84 @@ namespace Soundtrack_Cleaner
             {
                 for (int j = 0; j < samples.Length; j++)
                 {
-                    loopedSamples[(i * (samples.Length-1)) + j] = samples[j];
+                    loopedSamples[(i * (samples.Length)) + j] = samples[j];
                 }
             }
 
             return loopedSamples;
         }
 
-        /**************************************************************************
-        * Input Argument: byte[] of filtered input.wav						      *
-        *																		  *
-        * Output: int[] of delimiters between tone, noise, and silence	    	  *  
-        **************************************************************************/
-        public static int[] NoiseSort(short[] samples)
+
+
+        /*************************************************************************\
+        | Input Argument: byte[] of input.wav									  |
+        |																		  |
+        | Output: larger byte[] of faded audio                 				  |  
+        \*************************************************************************/
+        public static byte[] FadeAudio(byte[] samples, int fadeSamples)
         {
-            short toneThreshold = 1036; //about -30dB for a 16-bit sample
-            char state = 's'; //s = silence, n = noise, t = tone
+            byte[] fadedSamples = new byte[samples.Length + fadeSamples];
+            int remainingSamples = fadeSamples;
+            int i = 0;
+            int loop = 1;
 
-            List<int> delimiters = new List<int>();
-
-
-            for (int i = 0; i < samples.Length; i++)
+            for (int j = 0; j < samples.Length; j++)
             {
-                if (samples[i] == 0 && state != 's')
-                {
-                    Console.WriteLine("silence " + i);
-                    state = 's';
-                    delimiters.Add(i);
-                }
-                else if (samples[i] > 0 && samples[i] < toneThreshold && state != 'n')
-                {
-                    Console.WriteLine("noise " + i + " " + samples[i]);
-                    state = 'n';
-                    delimiters.Add(i);
-                }
-                else if (samples[i] >= toneThreshold && state != 't')
-                {
-                    Console.WriteLine("tone " + i + " " + samples[i]);
-                    state = 't';
-                    delimiters.Add(i);
-                }
+                fadedSamples[j] = samples[j];
             }
 
-            return delimiters.ToArray();
+            while (remainingSamples > 0) {
 
+                decimal fadeRatio = (decimal)remainingSamples / fadeSamples;
+                
+                
+                if (i >= samples.Length) {
+                    i = 0;
+                    loop++;
+                }
+
+               
+
+                int convertedSample = 0;
+                bool negative = false;
+                for (int j = 0; j < (bitDepth / 8); j++)
+                {
+                    convertedSample += samples[i + j] << (j * 8);
+                }
+                if (convertedSample > Math.Pow(2, bitDepth - 1)) //If Negative Number
+                {
+                    convertedSample = Math.Abs(convertedSample - (int)Math.Pow(2, bitDepth));
+                    negative = true;
+                }
+
+
+                int old = convertedSample;
+                convertedSample = (int)(convertedSample * fadeRatio);
+                if (remainingSamples % 1000 == 0)
+                {
+                    System.Diagnostics.Debug.WriteLine($"{old}*{fadeRatio}={convertedSample}");
+                }
+
+
+                if (negative)
+                {
+                    convertedSample = -(convertedSample + (int)Math.Pow(2, bitDepth));
+                }
+                for (int j = 0; j < (bitDepth / 8); j++)
+                {
+                    fadedSamples[(loop*samples.Length) + i + j]
+                        = (byte)(convertedSample >> (j * 8));
+                }
+                
+     
+
+                remainingSamples -= (bitDepth / 8);
+                i += (bitDepth / 8);
+            }
+
+            return fadedSamples;
         }
 
-
-
-        /**************************************************************************
-        * Input Argument: short[] of filtered input.wav, int[] of delimiters      *
-        *																		  *
-        * Output: string of tones and noises in order of appearance				  *  
-        **************************************************************************/
-        /*public static string NoiseArrange(short[] samples, int[] delimiters)
-        {
-            string stateString = "";
-            short toneThreshold = 1036; //about -30dB for a 16-bit sample
-
-            for (int i = 1; i < delimiters.Length; i++)
-            {
-
-                if (samples[delimiters[i]] == 0)
-                {
-                    stateString += ",";
-                }
-                else if (samples[delimiters[i]] > 0 && samples[delimiters[i]] < toneThreshold)
-                {
-                    stateString += NoiseClassify(
-                        samples[delimiters[i - 1]... delimiters[i]]);
-                }
-                else if (samples[delimiters[i]] >= toneThreshold)
-                {
-                    short[] tone = samples[delimiters[i - 1]... delimiters[i]];
-                    stateString += DetectDTMFTone(tone);
-                }
-            }
-
-            return stateString;
-        }*/
 
         /*************************************************************************\
         | Input Argument: byte[] of given .wav						    		  |
